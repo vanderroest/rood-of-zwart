@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rood of Zwart · Gevangenendilemma & meelifters</title>
+<style>
+:root{
+  --bg:#f4f1ea; --paper:#fffdf8; --ink:#1f2328; --muted:#6b6f76; --line:#e2ddd2;
+  --rood:#c0262d; --rood-l:#fbe9e9; --zwart:#1d1f24; --zwart-l:#e9eaec;
+  --acc:#1f5f8b; --acc-l:#e6f0f7; --ok:#2e7d4f; --ok-l:#e5f3ea; --bad:#b3261e;
+  --A:#1f5f8b; --B:#8a5a12; --C:#2e7d4f;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;background:var(--paper);border-bottom:1px solid var(--line)}
+header h1{font-size:20px;margin:0;letter-spacing:.2px}
+header h1 span{color:var(--rood)}
+header .sp{flex:1}
+header .pill{background:var(--acc-l);color:var(--acc);padding:4px 12px;border-radius:999px;font-weight:600;font-size:14px}
+main{max-width:1180px;margin:0 auto;padding:22px}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
+@media(max-width:880px){.grid{grid-template-columns:1fr}}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
+.box h2{margin:0 0 10px;font-size:19px}
+.box h3{margin:16px 0 8px;font-size:16px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+input,select,textarea{font:inherit;padding:9px 12px;border:1px solid #cfc9bc;border-radius:9px;background:#fff;width:100%}
+textarea{min-height:80px;resize:vertical}
+label{display:block;font-weight:600;margin:12px 0 5px;font-size:14px}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 18px;cursor:pointer;background:var(--acc);color:#fff}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.45;cursor:default;filter:none}
+button.sec{background:#fff;color:var(--ink);border:1px solid #cfc9bc}
+button.warn{background:var(--bad)}
+button.big{font-size:18px;padding:14px 26px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.err{color:var(--bad);font-weight:600;margin-top:10px}
+.center{text-align:center}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;color:#fff;vertical-align:middle}
+.tA{background:var(--A)}.tB{background:var(--B)}.tC{background:var(--C)}
+
+/* kaarten */
+.kaarten{display:flex;gap:26px;justify-content:center;margin:22px 0 10px;flex-wrap:wrap}
+.kaart{width:170px;height:240px;border-radius:16px;background:#fff;border:2px solid #d8d2c6;box-shadow:0 4px 14px rgba(0,0,0,.08);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s, box-shadow .12s;position:relative;user-select:none}
+.kaart:hover{transform:translateY(-4px)}
+.kaart .sym{font-size:84px;line-height:1}
+.kaart .lbl{font-weight:700;font-size:20px;margin-top:8px}
+.kaart .sub{font-size:13px;color:var(--muted);margin-top:4px;text-align:center;padding:0 10px}
+.kaart.R .sym,.kaart.R .lbl{color:var(--rood)}
+.kaart.Z .sym,.kaart.Z .lbl{color:var(--zwart)}
+.kaart.gekozen.R{border-color:var(--rood);box-shadow:0 0 0 5px var(--rood-l),0 8px 20px rgba(0,0,0,.12);transform:translateY(-6px)}
+.kaart.gekozen.Z{border-color:var(--zwart);box-shadow:0 0 0 5px #cfd1d6,0 8px 20px rgba(0,0,0,.12);transform:translateY(-6px)}
+.kaart.mini{width:64px;height:90px;border-radius:9px;cursor:default;box-shadow:none}
+.kaart.mini:hover{transform:none}
+.kaart.mini .sym{font-size:34px}.kaart.mini .lbl{font-size:12px;margin-top:2px}
+.kaart.onbekend{background:repeating-linear-gradient(45deg,#e8e2d5,#e8e2d5 6px,#f3eee4 6px,#f3eee4 12px)}
+
+/* tabellen */
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+table.matrix{width:auto;margin:8px 0;font-size:15px}
+table.matrix td,table.matrix th{border:1px solid var(--line);text-align:center;padding:9px 14px}
+table.matrix th{text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);background:#f7f4ee}
+.r{color:var(--rood);font-weight:700}.z{color:var(--zwart);font-weight:700}
+.uitslag{display:flex;gap:30px;justify-content:center;align-items:center;margin:16px 0;flex-wrap:wrap}
+.uitslag .vs{font-weight:700;color:var(--muted)}
+.punten{font-size:44px;font-weight:800;text-align:center}
+.score{font-size:30px;font-weight:800}
+
+/* vragen */
+.vraag{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0;background:#fff}
+.vraag .q{font-weight:600;margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid #cfc9bc;margin:6px 0;font-weight:500}
+.opt.goed{background:var(--ok-l);border-color:var(--ok)}
+.opt.fout{background:#fbe9e7;border-color:var(--bad)}
+.fb{margin-top:8px;font-size:14px}
+.fb.goed{color:var(--ok)}.fb.fout{color:var(--bad)}
+
+/* docent */
+.code{font-size:56px;font-weight:800;letter-spacing:6px;color:var(--acc);line-height:1}
+.stat{display:inline-block;margin-right:26px}
+.stat b{display:block;font-size:26px}
+.groepen{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.groep{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;font-size:14px}
+.balk{height:12px;border-radius:6px;background:var(--zwart-l);overflow:hidden;margin-top:4px}
+.balk i{display:block;height:100%;background:var(--rood)}
+.fasebtn.actief{outline:3px solid var(--acc-l)}
+.hidden{display:none!important}
+.legend span{display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:13px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+</style>
+</head>
+<body>
+<header>
+  <h1>Rood <span>of</span> Zwart</h1>
+  <span class="muted small" id="hdrsub">Gevangenendilemma &amp; meelifters</span>
+  <div class="sp"></div>
+  <span id="hdrinfo"></span>
+</header>
+<main id="app"></main>
+
+<script>
+/* ============ configuratie ============ */
+const SB_URL = 'https://sislandwzwhxldcjqnxq.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNpc2xhbmR3endoeGxkY2pxbnhxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0MTA0ODMsImV4cCI6MjEwODk4NjQ4M30.EuGCwkBd_JkedOekyim-9VVQCv81q_aV01HaTVNirhM';
+const KLASSEN = ['4V1','4V2','4V3'];
+const POLL_MS = 1500;
+
+/* ============ hulpfuncties ============ */
+async function rpc(fn, args){
+  const r = await fetch(SB_URL + '/rest/v1/rpc/' + fn, {
+    method:'POST',
+    headers:{apikey:SB_KEY, Authorization:'Bearer '+SB_KEY, 'Content-Type':'application/json'},
+    body:JSON.stringify(args||{})
+  });
+  if(!r.ok) throw new Error('Serverfout (' + r.status + ')');
+  return r.json();
+}
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function store(k, v){ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); }catch(e){ return null; } }
+function sstore(k, v){ try{ if(v===undefined) return sessionStorage.getItem(k); if(v===null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); }catch(e){ return null; } }
+const kaartNaam = k => k==='R' ? 'Rood' : k==='Z' ? 'Zwart' : '–';
+const kaartSpan = k => k ? `<span class="${k==='R'?'r':'z'}">${kaartNaam(k)}</span>` : '–';
+function miniKaart(k){
+  if(!k) return `<div class="kaart mini onbekend"></div>`;
+  return `<div class="kaart mini ${k}"><div class="sym">${k==='R'?'♥':'♠'}</div><div class="lbl">${kaartNaam(k)}</div></div>`;
+}
+const pct = (a,b) => b ? Math.round(100*a/b) : 0;
+
+/* ============ inhoud ============ */
+const HOUDEN = 4, PER_ROOD = 2;
+const FASEN = {
+  A:{nr:1, titel:'Wisselende partner', kort:'Elke ronde speel je tegen een andere, willekeurige klasgenoot. Je weet niet wie.',
+     uitleg:'Je kiest elke ronde één kaart: <b class="r">rood</b> of <b class="z">zwart</b>. Je wordt anoniem gekoppeld aan een klasgenoot. Jullie punten hangen af van de combinatie van jullie kaarten. Elke ronde krijg je een nieuwe, willekeurige partner.'},
+  B:{nr:2, titel:'Vaste partner', kort:'Je speelt alle ronden van deze fase tegen dezelfde (anonieme) partner.',
+     uitleg:'De opbrengsten zijn hetzelfde als in fase 1. Het verschil: je speelt nu <b>elke ronde tegen dezelfde partner</b>. Je weet niet wie het is, maar je ziet wel wat je partner in de vorige ronden heeft gespeeld.'},
+  C:{nr:3, titel:'Meelifters', kort:'Je zit in een vaste groep. Rode kaarten gaan in de groepspot.',
+     uitleg:`Je zit in een vaste groep. Elke ronde kies je opnieuw:<br>
+     • <b class="z">Zwart</b>: je houdt je kaart en krijgt zelf <b>${HOUDEN} punten</b>.<br>
+     • <b class="r">Rood</b>: je legt je kaart in de groepspot. <b>Elke</b> rode kaart in de pot levert <b>ieder groepslid ${PER_ROOD} punten</b> op, ook wie zelf zwart speelde.<br>
+     De groepspot werkt dus als een collectief goed.`}
+};
+function matrixHTML(){
+  return `<table class="matrix">
+    <tr><th></th><th>Partner: <span class="r">rood</span></th><th>Partner: <span class="z">zwart</span></th></tr>
+    <tr><th>Jij: <span class="r">rood</span></th><td>8 , 8</td><td>0 , 16</td></tr>
+    <tr><th>Jij: <span class="z">zwart</span></th><td>16 , 0</td><td>2 , 2</td></tr>
+  </table><div class="small muted">Eerste getal: jouw punten. Tweede getal: punten van je partner.</div>`;
+}
+function groepTabelHTML(n){
+  n = Math.max(2, n||4);
+  let rows = '';
+  for(let k=0;k<n;k++){
+    rows += `<tr><td>${k}</td><td>${PER_ROOD*(k+1)}</td><td>${HOUDEN + PER_ROOD*k}</td></tr>`;
+  }
+  return `<table class="matrix"><tr><th>Aantal <i>anderen</i> dat rood speelt</th><th>Jij <span class="r">rood</span></th><th>Jij <span class="z">zwart</span></th></tr>${rows}</table>
+  <div class="small muted">Jouw punten bij een groep van ${n} spelers.</div>`;
+}
+function regelsHTML(f, n){ return f==='C' ? groepTabelHTML(n) : matrixHTML(); }
+
+const VRAGEN = {
+  A:[
+    {t:'mc', q:'Stel: je partner speelt rood. Welke kaart levert jou dan de meeste punten op?', o:['Rood (8 punten)','Zwart (16 punten)'], c:1,
+     u:'Met zwart krijg je 16 punten, met rood 8.'},
+    {t:'mc', q:'Stel: je partner speelt zwart. Welke kaart levert jou dan de meeste punten op?', o:['Rood (0 punten)','Zwart (2 punten)'], c:1,
+     u:'Met zwart krijg je 2 punten, met rood 0.'},
+    {t:'mc', q:'Zwart levert jou altijd het meeste op, wat de ander ook doet. Hoe heet zo’n strategie?', o:['Een coöperatieve strategie','Een dominante strategie','Een tit-for-tat-strategie'], c:1,
+     u:'Een strategie die altijd het beste is, ongeacht wat de ander kiest, is een dominante strategie.'},
+    {t:'mc', q:'Welke uitkomst is het Nash-evenwicht van dit spel?', o:['Beiden rood (8, 8)','Beiden zwart (2, 2)','Eén rood, één zwart (0, 16)'], c:1,
+     u:'Bij (zwart, zwart) kan geen van beide spelers er op eigen houtje op vooruitgaan door van kaart te wisselen.'},
+    {t:'mc', q:'Waarom heet dit spel een dilemma?', o:['Samen zijn de spelers beter af als ze allebei rood spelen, maar ieder voor zich kiest zwart','Omdat er geen evenwicht bestaat','Omdat de uitkomst van toeval afhangt'], c:0,
+     u:'Het eigenbelang (zwart) leidt tot een uitkomst (2, 2) die slechter is dan wanneer beiden samenwerken (8, 8).'},
+    {t:'open', q:'In de klas speelde niet iedereen zwart. Geef een verklaring waarom sommige leerlingen toch rood speelden.'}
+  ],
+  B:[
+    {t:'mc', q:'In fase 2 speelde je steeds tegen dezelfde partner. Waarom kan rood spelen dan wél lonen?', o:['Omdat de opbrengsten in fase 2 hoger zijn','Omdat je partner jou in een volgende ronde kan “straffen” als jij zwart speelt','Omdat zwart per ronde geen dominante strategie meer is'], c:1,
+     u:'Per ronde blijft zwart dominant. Maar bij een herhaald spel heeft zwart spelen gevolgen voor de volgende ronden: je partner kan terugslaan.'},
+    {t:'mc', q:'Hoe heet de strategie “begin met rood en speel daarna steeds wat je partner de vorige ronde speelde”?', o:['Tit-for-tat (oog om oog)','Meeliften','Nash-evenwicht'], c:0,
+     u:'Tit-for-tat beloont samenwerking en straft verraad direct af.'},
+    {t:'num', q:'Jij en je partner spelen 8 ronden lang allebei rood. Hoeveel punten verdien jij in totaal?', a:64, u:'8 ronden × 8 punten = 64 punten.'},
+    {t:'num', q:'Jij en je partner spelen 8 ronden lang allebei zwart. Hoeveel punten verdien jij in totaal?', a:16, u:'8 ronden × 2 punten = 16 punten.'},
+    {t:'open', q:'Wat verwacht je dat er in de laatste ronde gebeurt als iedereen weet dat het de laatste ronde is? Leg uit.'},
+    {t:'open', q:'Bedenk een voorbeeld van een gevangenendilemma tussen twee bedrijven, bijvoorbeeld bij prijsafspraken. Wie zijn de spelers, wat zijn hun twee keuzes en wat is “rood” en “zwart”?'}
+  ],
+  C:[
+    {t:'num', q:'Een groep bestaat uit 4 spelers en iedereen speelt rood. Hoeveel punten verdient elke speler?', a:8, u:'4 rode kaarten × 2 punten = 8 punten per speler.'},
+    {t:'num', q:'Een groep van 4: jij speelt zwart, de andere drie spelen rood. Hoeveel punten verdien jij?', a:10, u:'4 punten voor je eigen zwarte kaart + 3 × 2 punten uit de pot = 10 punten.'},
+    {t:'num', q:'Een groep van 4: jij speelt rood, de andere drie spelen zwart. Hoeveel punten verdien jij?', a:2, u:'Alleen jouw rode kaart ligt in de pot: 1 × 2 = 2 punten.'},
+    {t:'mc', q:'Iemand speelt zwart terwijl de anderen rood spelen. Hij profiteert van de bijdrage van anderen zonder zelf bij te dragen. Zo iemand heet een:', o:['Meelifter (free rider)','Monopolist','Producent'], c:0,
+     u:'Een meelifter profiteert van een goed zonder er zelf aan bij te dragen.'},
+    {t:'mc', q:'Welk kenmerk van een collectief goed maakt meeliften mogelijk?', o:['Niemand kan van het gebruik worden uitgesloten, ook niet wie niet betaalt','Het goed wordt door bedrijven gemaakt','Het goed is niet schaars'], c:0,
+     u:'Bij een collectief goed (zoals een dijk) kun je niet-betalers niet uitsluiten. Daardoor loont het om niet bij te dragen.'},
+    {t:'mc', q:'Hoe lost de overheid het meeliftersprobleem bij collectieve goederen zoals dijken meestal op?', o:['Door het goed te betalen uit belastingen, die iedereen verplicht betaalt','Door een hogere prijs voor het goed te vragen','Door het goed helemaal niet te laten maken'], c:0,
+     u:'Met verplichte belastingen kan niemand meer meeliften: iedereen draagt bij.'},
+    {t:'open', q:'Hoe veranderde het aantal rode kaarten in jouw groep over de ronden? Verklaar dit met het begrip meeliften.'}
+  ]
+};
+
+/* ============ grafiek ============ */
+function grafiekSVG(stats){
+  if(!stats || !stats.length) return '<div class="muted small">Nog geen ronden gespeeld.</div>';
+  const W=460,H=210,pl=40,pr=12,pt=12,pb=34;
+  const n=stats.length, dx = n>1 ? (W-pl-pr)/(n-1) : 0;
+  const x = i => n>1 ? pl + i*dx : (W)/2, y = v => pt + (H-pt-pb)*(1 - v/100);
+  let g = '';
+  [0,25,50,75,100].forEach(v=>{ g += `<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#e8e2d5"/><text x="${pl-6}" y="${y(v)+4}" font-size="13" text-anchor="end" fill="#6b6f76">${v}%</text>`; });
+  ['A','B','C'].forEach(f=>{
+    const pts = stats.map((s,i)=>({s,i})).filter(o=>o.s.fase===f);
+    if(!pts.length) return;
+    const col = getComputedStyle(document.documentElement).getPropertyValue('--'+f).trim();
+    if(pts.length>1) g += `<polyline fill="none" stroke="${col}" stroke-width="2.5" points="${pts.map(o=>x(o.i)+','+y(pct(o.s.rood,o.s.n))).join(' ')}"/>`;
+    pts.forEach(o=>{ const v=pct(o.s.rood,o.s.n);
+      g += `<circle cx="${x(o.i)}" cy="${y(v)}" r="4.5" fill="${col}"><title>Fase ${FASEN[f].nr}, ronde ${o.s.ronde}: ${v}% rood (${o.s.rood} van ${o.s.n})</title></circle>`;
+      g += `<text x="${x(o.i)}" y="${H-pb+16}" font-size="12" text-anchor="middle" fill="#6b6f76">${FASEN[f].nr}.${o.s.ronde}</text>`;
+    });
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Percentage rode kaarten per ronde">${g}</svg>
+  <div class="legend"><span><i style="background:var(--A)"></i>Fase 1</span><span><i style="background:var(--B)"></i>Fase 2</span><span><i style="background:var(--C)"></i>Fase 3</span><span class="muted">x-as: fase.ronde</span></div>`;
+}
+
+/* ============ router ============ */
+let pollTimer = null;
+function stopPoll(){ if(pollTimer){ clearInterval(pollTimer); pollTimer=null; } }
+function route(){
+  stopPoll();
+  if(location.hash === '#docent') docentStart();
+  else leerlingStart();
+}
+window.addEventListener('hashchange', route);
+
+/* =====================================================
+   LEERLING
+   ===================================================== */
+let L = { code:null, id:null, state:null, keyStage:'', keySide:'', vragenFase:null, lokaal:{} };
+
+function leerlingStart(){
+  $('#hdrinfo').innerHTML = '';
+  const s = store('gd_speler');
+  if(s && s.code && s.id){ L.code=s.code; L.id=s.id; leerlingSpel(); return; }
+  const qcode = new URLSearchParams(location.search).get('code') || '';
+  $('#app').innerHTML = `
+  <div class="box" style="max-width:460px;margin:40px auto">
+    <h2>Doe mee</h2>
+    <p class="muted">Vul de spelcode in die je docent laat zien, en je voor- en achternaam.</p>
+    <label for="jcode">Spelcode</label><input id="jcode" inputmode="numeric" maxlength="4" value="${esc(qcode)}" placeholder="bijv. 4821">
+    <label for="jnaam">Naam</label><input id="jnaam" maxlength="40" placeholder="Voor- en achternaam">
+    <div class="row" style="margin-top:16px"><button id="jgo" class="big">Meedoen</button></div>
+    <div id="jerr" class="err"></div>
+    <p class="small muted" style="margin-top:24px">Docent? <a href="#docent">Naar het docentscherm</a></p>
+  </div>`;
+  const go = async ()=>{
+    const code = $('#jcode').value.trim(), naam = $('#jnaam').value.trim();
+    $('#jerr').textContent='';
+    if(!/^\d{4}$/.test(code)){ $('#jerr').textContent='De spelcode bestaat uit 4 cijfers.'; return; }
+    if(naam.length<2){ $('#jerr').textContent='Vul je naam in.'; return; }
+    $('#jgo').disabled=true;
+    try{
+      const r = await rpc('gd_join',{p_code:code,p_naam:naam});
+      if(!r.ok){ $('#jerr').textContent=r.msg; $('#jgo').disabled=false; return; }
+      store('gd_speler',{code:r.code,id:r.id});
+      L.code=r.code; L.id=r.id; leerlingSpel();
+    }catch(e){ $('#jerr').textContent='Geen verbinding. Probeer het opnieuw.'; $('#jgo').disabled=false; }
+  };
+  $('#jgo').onclick=go; $('#jnaam').onkeydown=e=>{ if(e.key==='Enter') go(); };
+}
+
+function leerlingSpel(){
+  L.keyStage=''; L.keySide=''; L.vragenFase=null;
+  $('#app').innerHTML = `<div class="grid"><div id="stage"></div><div id="side"></div></div>`;
+  const tick = async ()=>{
+    try{
+      const r = await rpc('gd_state',{p_code:L.code,p_id:L.id});
+      if(!r.ok){ stopPoll(); store('gd_speler',null); leerlingStart(); return; }
+      L.state=r; renderLeerling();
+    }catch(e){ /* tijdelijke storing: volgende poging */ }
+  };
+  tick(); pollTimer=setInterval(tick, POLL_MS);
+}
+
+function renderLeerling(){
+  const st=L.state, s=st.sessie;
+  $('#hdrinfo').innerHTML = `<span class="muted small">${esc(st.naam)}</span> &nbsp;<span class="pill">${st.totaal} punten</span>`;
+  const kStage = JSON.stringify([s.status,s.fase,s.ronde,st.huidig, s.status==='vragen'?0:st.geschiedenis.length]);
+  if(kStage!==L.keyStage){ L.keyStage=kStage; renderStage(); }
+  const kSide = JSON.stringify([st.geschiedenis,st.stats,st.totaal]);
+  if(kSide!==L.keySide){ L.keySide=kSide; renderSide(); }
+}
+
+function laatste(fase){ const h=L.state.geschiedenis.filter(x=>x.fase===fase); return h[h.length-1]; }
+
+function renderStage(){
+  const st=L.state, s=st.sessie, f=FASEN[s.fase], el=$('#stage');
+  const kop = `<div class="row" style="margin-bottom:6px"><span class="tag t${s.fase}">Fase ${f.nr}</span><b>${f.titel}</b></div>`;
+  const nGroep = (laatste('C')||{}).n || s.groepsgrootte;
+
+  if(s.status==='einde'){
+    el.innerHTML = `<div class="box center"><h2>Het spel is afgelopen</h2>
+      <p>Je hebt in totaal</p><div class="punten">${st.totaal}</div><p>punten verdiend.</p>
+      <p class="muted">Rechts zie je al je ronden en hoe de klas speelde.</p>
+      <button class="sec" id="uit">Afmelden</button></div>`;
+    $('#uit').onclick=()=>{ store('gd_speler',null); stopPoll(); leerlingStart(); };
+    return;
+  }
+  if(s.status==='vragen'){ renderVragen(); return; }
+  L.vragenFase=null;
+
+  if(s.status==='lobby'){
+    el.innerHTML = `<div class="box">${kop}<p>${f.uitleg}</p>${regelsHTML(s.fase,nGroep)}
+      <p class="muted" style="margin-top:16px">⏳ Wacht tot je docent de ${s.ronde?'volgende ':''}ronde start.</p></div>`;
+    return;
+  }
+  if(s.status==='kiezen'){
+    if(!st.huidig){
+      el.innerHTML = `<div class="box">${kop}<p>Er loopt al een ronde. Je doet mee vanaf de volgende ronde.</p>${regelsHTML(s.fase,nGroep)}</div>`;
+      return;
+    }
+    const k = st.huidig.kaart;
+    let extra='';
+    if(s.fase==='B'){ const v=laatste('B'); if(v) extra = `<p>Vorige ronde speelde je partner ${kaartSpan(v.ander)} en jij ${kaartSpan(v.kaart)}.</p>`; }
+    if(s.fase==='C'){ const v=laatste('C'); if(v) extra = `<p>Vorige ronde speelden <b>${v.rood} van de ${v.n}</b> spelers in je groep rood.</p>`; }
+    const sub = s.fase==='C' ? {R:'in de groepspot', Z:'zelf houden'} : {R:'',Z:''};
+    el.innerHTML = `<div class="box">${kop}<h2>Ronde ${s.ronde}: kies je kaart</h2>${extra}
+      <div class="kaarten">
+        <div class="kaart R ${k==='R'?'gekozen':''}" data-k="R" tabindex="0" role="button" aria-label="Rood"><div class="sym">♥</div><div class="lbl">Rood</div><div class="sub">${sub.R}</div></div>
+        <div class="kaart Z ${k==='Z'?'gekozen':''}" data-k="Z" tabindex="0" role="button" aria-label="Zwart"><div class="sym">♠</div><div class="lbl">Zwart</div><div class="sub">${sub.Z}</div></div>
+      </div>
+      <p class="center" id="keuzetekst">${k ? `Je hebt ${kaartSpan(k)} gekozen. Je kunt nog wisselen tot je docent de kaarten omdraait.` : 'Klik op een kaart.'}</p>
+      <div id="kerr" class="err center"></div>
+      <details style="margin-top:10px"><summary class="small muted">Opbrengsten bekijken</summary>${regelsHTML(s.fase,nGroep)}</details></div>`;
+    el.querySelectorAll('.kaart[data-k]').forEach(c=>{
+      const kies = async ()=>{
+        const kk=c.dataset.k;
+        el.querySelectorAll('.kaart[data-k]').forEach(x=>x.classList.toggle('gekozen', x===c));
+        $('#keuzetekst').innerHTML = `Je hebt ${kaartSpan(kk)} gekozen. Je kunt nog wisselen tot je docent de kaarten omdraait.`;
+        try{ const r=await rpc('gd_kies',{p_code:L.code,p_id:L.id,p_kaart:kk}); if(!r.ok) $('#kerr').textContent=r.msg; else $('#kerr').textContent=''; }
+        catch(e){ $('#kerr').textContent='Niet opgeslagen: geen verbinding. Klik nogmaals.'; }
+      };
+      c.onclick=kies; c.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); kies(); } };
+    });
+    return;
+  }
+  if(s.status==='uitslag'){
+    const h = st.geschiedenis.find(x=>x.fase===s.fase && x.ronde===s.ronde);
+    if(!h){ el.innerHTML = `<div class="box">${kop}<p>Je deed niet mee aan deze ronde. Je doet mee vanaf de volgende ronde.</p></div>`; return; }
+    let body='';
+    if(s.fase!=='C'){
+      body = `<div class="uitslag"><div class="center">${miniKaart(h.kaart)}<div class="small">Jij</div></div><div class="vs">tegen</div>
+        <div class="center">${miniKaart(h.ander)}<div class="small">${h.bot?'Computer':'Partner'}</div></div></div>
+        ${h.bot?'<p class="small muted center">Er was een oneven aantal spelers, daarom speelde jij deze ronde tegen de computer.</p>':''}`;
+    } else {
+      body = `<p class="center">In je groep van <b>${h.n}</b> spelers speelden <b class="r">${h.rood}</b> spelers rood en <b>${h.n-h.rood}</b> spelers zwart.</p>
+        <p class="center">Jij speelde ${kaartSpan(h.kaart)}: ${h.kaart==='Z'?HOUDEN+' (zelf gehouden) + ':''}${h.rood} × ${PER_ROOD} (uit de pot) = <b>${h.punten}</b></p>`;
+    }
+    el.innerHTML = `<div class="box">${kop}<h2>Uitslag ronde ${s.ronde}</h2>${body}
+      <div class="punten">+${h.punten}</div><p class="center muted">punten deze ronde</p>
+      ${h.auto?'<p class="center err">Je had niet op tijd gekozen. De computer heeft willekeurig een kaart voor je gekozen.</p>':''}
+      <p class="center muted">⏳ Wacht op de volgende ronde.</p></div>`;
+  }
+}
+
+function renderSide(){
+  const st=L.state, el=$('#side');
+  const rijen = st.geschiedenis.slice().reverse().map(h=>{
+    const ander = h.fase==='C' ? `${h.rood}/${h.n} rood` : kaartSpan(h.ander) + (h.bot?' <span class="muted small">(computer)</span>':'');
+    return `<tr><td><span class="tag t${h.fase}">${FASEN[h.fase].nr}</span> ${h.ronde}</td><td>${kaartSpan(h.kaart)}</td><td>${ander}</td><td><b>${h.punten}</b></td></tr>`;
+  }).join('');
+  el.innerHTML = `<div class="box"><h2>Jouw score</h2><div class="score">${st.totaal} punten</div>
+    <h3>Jouw ronden</h3>${rijen?`<table><tr><th>Ronde</th><th>Jij</th><th>Ander(en)</th><th>Pnt</th></tr>${rijen}</table>`:'<div class="muted small">Nog geen ronden gespeeld.</div>'}</div>
+    <div class="box"><h2>Hoe speelde de klas?</h2><div class="small muted" style="margin-bottom:6px">Percentage rode kaarten per ronde</div>${grafiekSVG(st.stats)}</div>`;
+}
+
+function renderVragen(){
+  const st=L.state, s=st.sessie, f=s.fase, el=$('#stage');
+  if(L.vragenFase===f) return;            // niet opnieuw tekenen terwijl leerling typt
+  L.vragenFase=f;
+  const lijst = VRAGEN[f];
+  el.innerHTML = `<div class="box"><div class="row" style="margin-bottom:6px"><span class="tag t${f}">Fase ${FASEN[f].nr}</span><b>Nabespreking</b></div>
+    <h2>Vragen bij ${FASEN[f].titel.toLowerCase()}</h2>
+    <p class="muted small">Je antwoorden worden opgeslagen en zijn zichtbaar voor je docent.</p>
+    ${lijst.map((v,i)=>vraagHTML(f,i,v,st.antwoorden[f+'-'+i])).join('')}</div>`;
+  lijst.forEach((v,i)=>koppelVraag(f,i,v));
+}
+function vraagHTML(f,i,v,ant){
+  const id=`v${f}${i}`;
+  let inner='';
+  if(v.t==='mc'){
+    const gekozen = ant ? +ant.a : null;
+    inner = v.o.map((o,j)=>{
+      let cls=''; if(gekozen!==null){ if(j===v.c) cls='goed'; else if(j===gekozen) cls='fout'; }
+      return `<button class="opt ${cls}" data-j="${j}" ${gekozen!==null?'disabled':''}>${esc(o)}</button>`;
+    }).join('') + `<div class="fb" id="${id}fb">${gekozen!==null?fbHTML(gekozen===v.c,v.u):''}</div>`;
+  } else if(v.t==='num'){
+    const done = !!ant;
+    inner = `<div class="row"><input id="${id}in" type="number" step="any" style="max-width:160px" value="${done?esc(ant.a):''}" ${done?'disabled':''}>
+      <button id="${id}btn" ${done?'disabled':''}>Controleer</button><span class="small muted">punten</span></div>
+      <div class="fb" id="${id}fb">${done?fbHTML(ant.g,v.u):''}</div>`;
+  } else {
+    inner = `<textarea id="${id}in" maxlength="2000">${ant?esc(ant.a):''}</textarea>
+      <div class="row" style="margin-top:6px"><button id="${id}btn" class="sec">Opslaan</button><span class="small muted" id="${id}fb">${ant?'Opgeslagen ✓':''}</span></div>`;
+  }
+  return `<div class="vraag" id="${id}"><div class="q">${i+1}. ${esc(v.q)}</div>${inner}</div>`;
+}
+function fbHTML(goed,u){ return `<span class="fb ${goed?'goed':'fout'}"><b>${goed?'Goed!':'Helaas, dat is niet juist.'}</b> ${esc(u||'')}</span>`; }
+async function bewaar(f,i,a,g){
+  try{ const r=await rpc('gd_antwoord',{p_code:L.code,p_id:L.id,p_fase:f,p_vraag:i,p_antwoord:String(a),p_goed:g}); return r.ok; }
+  catch(e){ return false; }
+}
+function koppelVraag(f,i,v){
+  const id=`v${f}${i}`, box=document.getElementById(id);
+  if(v.t==='mc'){
+    box.querySelectorAll('.opt').forEach(b=>b.onclick=async ()=>{
+      const j=+b.dataset.j, goed=j===v.c;
+      box.querySelectorAll('.opt').forEach((x,k)=>{ x.disabled=true; if(k===v.c) x.classList.add('goed'); else if(k===j) x.classList.add('fout'); });
+      document.getElementById(id+'fb').innerHTML = fbHTML(goed,v.u);
+      if(!await bewaar(f,i,j,goed)) document.getElementById(id+'fb').innerHTML += ' <span class="err">(niet opgeslagen: geen verbinding)</span>';
+    });
+  } else if(v.t==='num'){
+    const btn=document.getElementById(id+'btn'), inp=document.getElementById(id+'in');
+    if(!btn || btn.disabled) return;
+    const check = async ()=>{
+      const raw = inp.value.replace(',','.').trim(); if(raw==='') return;
+      const val=parseFloat(raw), goed=Math.abs(val-v.a)<1e-9;
+      inp.disabled=true; btn.disabled=true;
+      document.getElementById(id+'fb').innerHTML = fbHTML(goed, (goed?'':'Het juiste antwoord is '+v.a+'. ')+v.u);
+      if(!await bewaar(f,i,raw,goed)) document.getElementById(id+'fb').innerHTML += ' <span class="err">(niet opgeslagen: geen verbinding)</span>';
+    };
+    btn.onclick=check; inp.onkeydown=e=>{ if(e.key==='Enter') check(); };
+  } else {
+    const btn=document.getElementById(id+'btn'), inp=document.getElementById(id+'in'), fb=document.getElementById(id+'fb');
+    btn.onclick=async ()=>{
+      if(!inp.value.trim()) return;
+      fb.textContent='Bezig…';
+      fb.textContent = await bewaar(f,i,inp.value.trim(),null) ? 'Opgeslagen ✓' : 'Niet opgeslagen: geen verbinding.';
+    };
+    inp.oninput=()=>{ fb.textContent='Nog niet opgeslagen'; };
+  }
+}
+
+/* =====================================================
+   DOCENT
+   ===================================================== */
+let D = { pw:null, code:null, state:null, details:false, keyCtrl:'', bevestig:null };
+
+function docentStart(){
+  $('#hdrinfo').innerHTML = `<a href="#" class="small muted">Naar leerlingscherm</a>`;
+  D.pw = sstore('gd_pw');
+  if(!D.pw){ docentLogin(); return; }
+  D.code = sstore('gd_code');
+  if(D.code) docentSpel(); else docentOverzicht();
+}
+function docentLogin(){
+  $('#app').innerHTML = `<div class="box" style="max-width:420px;margin:40px auto"><h2>Docent</h2>
+    <label for="dpw">Wachtwoord</label><input id="dpw" type="password">
+    <div class="row" style="margin-top:14px"><button id="dgo">Inloggen</button></div><div id="derr" class="err"></div></div>`;
+  const go = async ()=>{
+    const pw=$('#dpw').value;
+    try{
+      const r=await rpc('gd_docent_spellen',{p_pw:pw});
+      if(!r.ok){ $('#derr').textContent=r.msg; return; }
+      sstore('gd_pw',pw); D.pw=pw; docentOverzicht(r.spellen);
+    }catch(e){ $('#derr').textContent='Geen verbinding.'; }
+  };
+  $('#dgo').onclick=go; $('#dpw').onkeydown=e=>{ if(e.key==='Enter') go(); };
+}
+async function docentOverzicht(spellen){
+  sstore('gd_code',null); D.code=null; stopPoll();
+  if(!spellen){
+    try{ const r=await rpc('gd_docent_spellen',{p_pw:D.pw}); if(!r.ok){ sstore('gd_pw',null); docentLogin(); return; } spellen=r.spellen; }
+    catch(e){ spellen=[]; }
+  }
+  const statusNL={lobby:'wacht',kiezen:'ronde bezig',uitslag:'uitslag',vragen:'nabespreking',einde:'afgelopen'};
+  $('#app').innerHTML = `<div class="grid"><div>
+    <div class="box"><h2>Nieuw spel starten</h2>
+      <div class="row" style="align-items:flex-end">
+        <div style="flex:1;min-width:140px"><label for="nklas">Klas</label><select id="nklas">${KLASSEN.map(k=>`<option>${k}</option>`).join('')}<option value="">Anders</option></select></div>
+        <div style="flex:1;min-width:140px"><label for="ngr">Groepsgrootte fase 3</label><input id="ngr" type="number" min="2" max="8" value="4"></div>
+        <button id="nmaak">Spel aanmaken</button></div><div id="nerr" class="err"></div></div>
+    <div class="box"><h2>Spelverloop</h2>
+      <p><span class="tag tA">Fase 1</span> <b>Wisselende partner</b>: het oorspronkelijke kaartexperiment. Elke ronde een nieuwe, willekeurige partner.</p>
+      <p><span class="tag tB">Fase 2</span> <b>Vaste partner</b>: hetzelfde spel, maar als herhaald spel met steeds dezelfde anonieme partner.</p>
+      <p><span class="tag tC">Fase 3</span> <b>Meelifters</b>: in groepen; rood gaat in de groepspot (${PER_ROOD} punten per rode kaart voor ieder groepslid), zwart levert ${HOUDEN} punten voor jezelf op.</p>
+      <p class="small muted">Bij een oneven aantal spelers speelt in fase 1 en 2 één leerling tegen de computer. In fase 1 speelt de computer willekeurig, ongeveer zoals de klas; in fase 2 speelt hij tit-for-tat. Leerlingen die niet op tijd kiezen, krijgen een willekeurige kaart.</p></div>
+    </div><div><div class="box"><h2>Recente spellen</h2>
+    ${spellen.length?`<table><tr><th>Code</th><th>Klas</th><th>Spelers</th><th>Status</th><th></th></tr>${spellen.map(g=>`<tr><td><b>${esc(g.code)}</b></td><td>${esc(g.klas||'')}</td><td>${g.spelers}</td><td>${statusNL[g.status]||g.status}</td><td><button class="sec" data-open="${esc(g.code)}">Open</button></td></tr>`).join('')}</table>`:'<div class="muted">Nog geen spellen.</div>'}
+    <p class="small" style="margin-top:14px"><a href="#" id="uitlog">Uitloggen</a></p></div></div></div>`;
+  $('#nmaak').onclick=async ()=>{
+    try{
+      const r=await rpc('gd_create',{p_pw:D.pw,p_klas:$('#nklas').value,p_groep:parseInt($('#ngr').value)||4});
+      if(!r.ok){ $('#nerr').textContent=r.msg; return; }
+      sstore('gd_code',r.code); D.code=r.code; docentSpel();
+    }catch(e){ $('#nerr').textContent='Geen verbinding.'; }
+  };
+  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{ sstore('gd_code',b.dataset.open); D.code=b.dataset.open; docentSpel(); });
+  $('#uitlog').onclick=e=>{ e.preventDefault(); sstore('gd_pw',null); sstore('gd_code',null); docentLogin(); };
+}
+
+function docentSpel(){
+  D.keyCtrl=''; D.bevestig=null;
+  const link = location.origin + location.pathname;
+  $('#app').innerHTML = `
+  <div class="box"><div class="row" style="align-items:center">
+    <div><div class="small muted">Spelcode</div><div class="code" id="dcode">${esc(D.code)}</div></div>
+    <div style="flex:1;padding-left:20px"><div class="small muted">Leerlingen gaan naar</div><div style="font-weight:600;word-break:break-all">${esc(link)}</div>
+      <div class="small muted" style="margin-top:4px" id="dklas"></div></div>
+    <div class="row"><label class="small" style="display:flex;gap:6px;align-items:center;margin:0;font-weight:500"><input type="checkbox" id="ddet" style="width:auto"> Namen en details tonen</label>
+      <button class="sec" id="dterug">Alle spellen</button></div>
+  </div></div>
+  <div class="grid"><div>
+    <div class="box" id="dctrl"></div>
+    <div class="box" id="dronde"></div>
+    <div class="box"><h2>Percentage rood per ronde</h2>${''}<div id="dgraf"></div></div>
+  </div><div>
+    <div class="box" id="dspelers"></div>
+    <div class="box" id="dantw"></div>
+  </div></div>`;
+  $('#ddet').checked = D.details;
+  $('#ddet').onchange = ()=>{ D.details=$('#ddet').checked; D.keyCtrl=''; renderDocent(); };
+  $('#dterug').onclick = ()=>docentOverzicht();
+  const tick = async ()=>{
+    try{
+      const r=await rpc('gd_docent_state',{p_code:D.code,p_pw:D.pw});
+      if(!r.ok){ stopPoll(); docentOverzicht(); return; }
+      D.state=r; renderDocent();
+    }catch(e){}
+  };
+  D.tick=tick; tick(); pollTimer=setInterval(tick, POLL_MS);
+}
+async function actie(a, arg){
+  try{
+    const r=await rpc('gd_control',{p_code:D.code,p_pw:D.pw,p_action:a,p_arg:arg==null?null:String(arg)});
+    if(!r.ok){ const e=document.getElementById('cerr'); if(e) e.textContent=r.msg; }
+  }catch(e){ const el=document.getElementById('cerr'); if(el) el.textContent='Geen verbinding.'; }
+  D.keyCtrl=''; D.bevestig=null; D.tick && D.tick();
+}
+
+function renderDocent(){
+  const st=D.state, s=st.sessie, f=FASEN[s.fase];
+  $('#dklas').textContent = s.klas ? 'Klas '+s.klas : '';
+  const inRonde = st.spelers.filter(p=>p.inronde).length, gekozen = st.spelers.filter(p=>p.gekozen).length;
+
+  /* besturing */
+  const kCtrl = JSON.stringify([s,gekozen,inRonde,st.spelers.length,D.bevestig,D.details]);
+  if(kCtrl!==D.keyCtrl){
+    D.keyCtrl=kCtrl;
+    const statusTxt = {lobby: s.ronde? `Klaar voor ronde ${s.ronde+1}` : 'Wacht op de eerste ronde',
+      kiezen:`Ronde ${s.ronde}: leerlingen kiezen`, uitslag:`Ronde ${s.ronde}: kaarten omgedraaid`, vragen:'Nabespreking', einde:'Spel afgelopen'}[s.status];
+    let knoppen='';
+    if(s.status==='lobby' || s.status==='uitslag') knoppen += `<button class="big" id="cstart">Start ronde ${s.ronde+1}</button>`;
+    if(s.status==='kiezen') knoppen += `<button class="big" id="conthul">Kaarten omdraaien</button>`;
+    if((s.status==='lobby'||s.status==='uitslag') && s.ronde>0) knoppen += `<button class="sec" id="cvragen">Nabespreking fase ${f.nr}</button>`;
+    if(s.status==='vragen' || s.status==='einde') knoppen += `<button class="sec" id="clobby">Terug naar het spel</button>`;
+    const fk = ['A','B','C'].map(x=>`<button class="sec fasebtn ${x===s.fase?'actief':''}" data-fase="${x}" ${s.status==='kiezen'||x===s.fase?'disabled':''}>Fase ${FASEN[x].nr}: ${FASEN[x].titel}</button>`).join('');
+    const extraC = s.fase!=='A' ? `<div class="row small" style="margin-top:10px">
+        ${s.fase==='C'?`Groepsgrootte: <input id="cgr" type="number" min="2" max="8" value="${s.groepsgrootte}" style="width:70px"> <button class="sec" id="cgrok">Wijzig</button>`:''}
+        <button class="sec" id="cherin" ${s.status==='kiezen'?'disabled':''}>${s.fase==='B'?'Partners':'Groepen'} opnieuw indelen</button>
+        <span class="muted">Gebeurt bij de start van de volgende ronde.</span></div>` : '';
+    $('#dctrl').innerHTML = `<div class="row" style="margin-bottom:6px"><span class="tag t${s.fase}">Fase ${f.nr}</span><b>${f.titel}</b></div>
+      <h2>${statusTxt}</h2>
+      ${s.status==='kiezen'?`<div style="margin:6px 0 12px"><b style="font-size:22px">${gekozen}</b> van ${inRonde} leerlingen hebben gekozen<div class="balk" style="max-width:360px"><i style="width:${pct(gekozen,inRonde)}%;background:var(--acc)"></i></div></div>`:''}
+      <div class="row">${knoppen}</div>
+      <div id="cerr" class="err"></div>
+      <h3>Fase wisselen</h3><div class="row">${fk}</div>${extraC}
+      <div class="row" style="margin-top:16px">${D.bevestig==='einde'
+        ? `<span>Weet u het zeker?</span><button class="warn" id="ceindeok">Ja, spel beëindigen</button><button class="sec" id="cnee">Annuleren</button>`
+        : `<button class="sec" id="ceinde" ${s.status==='einde'?'disabled':''}>Spel beëindigen</button>`}</div>
+      <details style="margin-top:12px"><summary class="small muted">Spelregels van deze fase (voor op het bord)</summary><p>${f.uitleg}</p>${regelsHTML(s.fase,s.groepsgrootte)}</details>`;
+    const on=(id,fn)=>{ const e=document.getElementById(id); if(e) e.onclick=fn; };
+    on('cstart',()=>actie('start')); on('conthul',()=>actie('onthul')); on('cvragen',()=>actie('vragen')); on('clobby',()=>actie('lobby'));
+    on('cherin',()=>actie('herindelen')); on('cgrok',()=>actie('groepsgrootte',$('#cgr').value));
+    on('ceinde',()=>{ D.bevestig='einde'; D.keyCtrl=''; renderDocent(); });
+    on('cnee',()=>{ D.bevestig=null; D.keyCtrl=''; renderDocent(); });
+    on('ceindeok',()=>actie('einde'));
+    document.querySelectorAll('[data-fase]').forEach(b=>b.onclick=()=>actie('fase',b.dataset.fase));
+  }
+
+  /* lopende / laatste ronde */
+  let rondeHTML='';
+  if(s.ronde===0 || !st.groepen.length){
+    rondeHTML = `<h2>Deze ronde</h2><div class="muted">Nog geen ronde gespeeld in deze fase.</div>`;
+  } else if(s.status==='kiezen'){
+    rondeHTML = `<h2>Ronde ${s.ronde}</h2><div class="muted">${st.groepen.length} ${s.fase==='C'?'groepen':'koppels'}. De kaarten liggen nog dicht.</div>`
+      + (D.details? `<div class="groepen" style="margin-top:10px">${st.groepen.map(g=>`<div class="groep"><b>${s.fase==='C'?'Groep':'Koppel'} ${g.groep}</b><br>${g.leden.map(m=>esc(m.naam)+(m.naam==='Computer'?'':(st.spelers.find(p=>p.naam===m.naam&&p.gekozen)?' ✓':''))).join('<br>')}</div>`).join('')}</div>`:'');
+  } else {
+    const leden = st.groepen.flatMap(g=>g.leden.filter(m=>m.naam!=='Computer'||D.details));
+    const mens = st.groepen.flatMap(g=>g.leden).filter(m=>m.naam!=='Computer');
+    const rood = mens.filter(m=>m.kaart==='R').length;
+    let samenvatting='';
+    if(s.fase!=='C'){
+      let rr=0,rz=0,zz=0;
+      st.groepen.forEach(g=>{ const r=g.leden.filter(m=>m.kaart==='R').length; if(r===2) rr++; else if(r===1) rz++; else zz++; });
+      samenvatting = `<table class="matrix"><tr><th>{Z, Z}</th><th>{Z, R} of {R, Z}</th><th>{R, R}</th></tr><tr><td>${zz}</td><td>${rz}</td><td>${rr}</td></tr></table>
+        <div class="small muted">Aantal koppels per combinatie${st.groepen.some(g=>g.leden.some(m=>m.naam==='Computer'))?' (inclusief het koppel met de computer)':''}.</div>`;
+    } else {
+      samenvatting = `<div class="groepen">${st.groepen.map(g=>{ const r=g.leden.filter(m=>m.kaart==='R').length;
+        return `<div class="groep"><b>Groep ${g.groep}</b>: ${r} van ${g.leden.length} rood<div class="balk"><i style="width:${pct(r,g.leden.length)}%"></i></div>
+        ${D.details?`<div class="small" style="margin-top:6px">${g.leden.map(m=>`${esc(m.naam)}: ${kaartSpan(m.kaart)} (${m.punten})`).join('<br>')}</div>`:''}</div>`; }).join('')}</div>`;
+    }
+    rondeHTML = `<h2>Uitslag ronde ${s.ronde}</h2>
+      <div style="margin-bottom:12px"><span class="stat"><b class="r">${pct(rood,mens.length)}%</b>rood</span><span class="stat"><b>${rood}</b>rode kaarten</span><span class="stat"><b>${mens.length-rood}</b>zwarte kaarten</span></div>
+      ${samenvatting}
+      ${D.details && s.fase!=='C' ? `<div class="groepen" style="margin-top:12px">${st.groepen.map(g=>`<div class="groep"><b>Koppel ${g.groep}</b><br>${g.leden.map(m=>`${esc(m.naam)}: ${kaartSpan(m.kaart)} (${m.punten})`).join('<br>')}</div>`).join('')}</div>`:''}`;
+  }
+  $('#dronde').innerHTML = rondeHTML;
+  $('#dgraf').innerHTML = grafiekSVG(st.stats);
+
+  /* spelers */
+  const sp = st.spelers;
+  if(D.details){
+    $('#dspelers').innerHTML = `<h2>Leerlingen (${sp.length})</h2>
+      <table><tr><th>Naam</th><th>Punten</th><th>% rood</th><th></th></tr>${sp.slice().sort((a,b)=>b.totaal-a.totaal).map(p=>`<tr>
+        <td>${esc(p.naam)}${s.status==='kiezen'?(p.gekozen?' ✓':(p.inronde?' <span class="muted small">kiest…</span>':' <span class="muted small">volgende ronde</span>')):''}</td>
+        <td><b>${p.totaal}</b></td><td>${p.gespeeld?pct(p.rood,p.gespeeld)+'%':'–'}</td>
+        <td><button class="sec small" style="padding:3px 9px" data-del="${p.id}" title="Verwijderen">✕</button></td></tr>`).join('')}</table>`;
+    document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ if(b.dataset.ok){ actie('verwijder',b.dataset.del); } else { b.dataset.ok=1; b.textContent='Zeker?'; b.classList.add('warn'); } });
+  } else {
+    const tot = sp.map(p=>p.totaal), gem = tot.length? Math.round(tot.reduce((a,b)=>a+b,0)/tot.length):0;
+    $('#dspelers').innerHTML = `<h2>Leerlingen</h2><span class="stat"><b>${sp.length}</b>doen mee</span><span class="stat"><b>${gem}</b>gem. punten</span><span class="stat"><b>${tot.length?Math.max(...tot):0}</b>hoogste score</span>
+      <p class="small muted" style="margin-top:10px">Vink “Namen en details tonen” aan om de leerlingen per naam te zien (niet tijdens het projecteren, zodat het experiment anoniem blijft).</p>`;
+  }
+
+  /* antwoorden nabespreking */
+  const fa = s.fase, lijst = VRAGEN[fa], antw = st.antwoorden.filter(a=>a.fase===fa);
+  $('#dantw').innerHTML = `<h2>Nabespreking fase ${FASEN[fa].nr}</h2>` + (!antw.length ? '<div class="muted small">Nog geen antwoorden.</div>' :
+    lijst.map((v,i)=>{
+      const a = antw.filter(x=>x.vraag===i);
+      if(v.t!=='open'){
+        const g=a.filter(x=>x.goed).length;
+        return `<div style="margin:10px 0"><div class="small"><b>${i+1}.</b> ${esc(v.q)}</div>
+          <div class="small muted">${a.length} antwoorden, ${pct(g,a.length)}% goed</div><div class="balk"><i style="width:${pct(g,a.length)}%;background:var(--ok)"></i></div></div>`;
+      }
+      return `<div style="margin:12px 0"><div class="small"><b>${i+1}.</b> ${esc(v.q)}</div>
+        ${a.length?a.map(x=>`<div class="groep" style="margin-top:6px">${D.details?`<b>${esc(x.naam)}:</b> `:''}${esc(x.antwoord)}</div>`).join(''):'<div class="small muted">Nog geen antwoorden.</div>'}</div>`;
+    }).join(''));
+}
+
+route();
+</script>
+</body>
+</html>
